@@ -32,7 +32,7 @@ Connection options for the modules: environment `FOREMAN_SERVER_URL`,
 Install from Ansible Galaxy:
 
 ```
-ansible-galaxy collection install aursu.katello:==1.0.0
+ansible-galaxy collection install aursu.katello:==1.1.0
 ```
 
 Changes: [CHANGELOG.md](CHANGELOG.md).
