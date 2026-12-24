@@ -1,0 +1,99 @@
+---
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Everything imports by the full ansible_collections.aursu.katello path, so the
+# checkout sits at ansible_collections/aursu/katello. Versions are exact: the
+# ones the collection was verified with (rockylinux:10.3.20261112.0-ansible).
+env:
+  ANSIBLE_CORE: ansible-core==2.21.7
+  ANSIBLE_LINT: ansible-lint==26.11.1
+  PYTEST: pytest==9.2.0
+  COLLECTION: ansible_collections/aursu/katello
+
+jobs:
+  unit:
+    name: unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ${{ env.COLLECTION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the test toolchain
+        run: pip install --disable-pip-version-check "$ANSIBLE_CORE" "$PYTEST"
+      - name: Unit tests (an in-memory Katello, no server)
+        working-directory: ${{ env.COLLECTION }}
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest tests/unit -v -p no:cacheprovider
+
+  sanity:
+    name: ansible-test sanity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ${{ env.COLLECTION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ansible-core
+        run: pip install --disable-pip-version-check "$ANSIBLE_CORE"
+      - name: Sanity
+        working-directory: ${{ env.COLLECTION }}
+        run: >-
+          ansible-test sanity --python 3.12 --requirements
+          --test compile --test import --test pep8 --test validate-modules
+          --test ignores --test yamllint
+
+  lint:
+    name: ansible-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ${{ env.COLLECTION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ansible-lint
+        run: pip install --disable-pip-version-check "$ANSIBLE_CORE" "$ANSIBLE_LINT"
+      - name: Lint (profile production)
+        working-directory: ${{ env.COLLECTION }}
+        env:
+          ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}
+        run: ansible-lint
+
+  docs:
+    name: module and role documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ${{ env.COLLECTION }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install ansible-core
+        run: pip install --disable-pip-version-check "$ANSIBLE_CORE"
+      # A YAML error in DOCUMENTATION or argument_specs stays invisible until
+      # ansible-doc parses it, the way the Galaxy importer does.
+      - name: ansible-doc renders every module and role
+        env:
+          ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}
+        run: |
+          set -e
+          for m in repository_sync content_view_packages; do
+            ansible-doc "aursu.katello.${m}" >/dev/null
+            echo "module aursu.katello.${m}: OK"
+          done
+          ansible-doc -t role aursu.katello.ship_builds >/dev/null
+          echo "role aursu.katello.ship_builds: OK"
