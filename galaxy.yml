@@ -1,0 +1,28 @@
+namespace: aursu
+name: katello
+version: 0.1.0
+readme: README.md
+authors:
+  - Alexander Ursu <alexander.ursu@gmail.com>
+description: >
+  Precise Foreman/Katello content operations: sync one repository, ship named
+  RPM builds into the content view version hosts consume via incremental
+  update - without publishing everything else that changed in Library.
+license: MIT
+license_file: ''
+tags:
+  - katello
+  - foreman
+  - pulp
+  - packaging
+dependencies: {}
+repository: https://github.com/aursu/ansible-collection-katello.git
+documentation: https://github.com/aursu/ansible-collection-katello
+homepage: https://github.com/aursu/ansible-collection-katello
+issues: https://github.com/aursu/ansible-collection-katello/issues
+build_ignore:
+  - .pytest_cache
+  - dist
+  - .github
+  - collections
+  - notes
