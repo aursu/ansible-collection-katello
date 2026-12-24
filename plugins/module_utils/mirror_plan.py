@@ -7,11 +7,36 @@
 from __future__ import (absolute_import, division, print_function)
 __metaclass__ = type
 
-from typing import List, Mapping
+from typing import Iterable, List, Mapping
 
 
 class MirrorPlanError(ValueError):
     """A published view the mirror cannot copy."""
+
+
+def without_repositories(source, excluded):
+    # type: (Mapping, Iterable[str]) -> dict
+    """The source as if its view did not hold the excluded repositories, named 'Product/Repository'.
+
+    Their GPG keys (unless another repository names them) and activation key overrides go too.
+    """
+    excluded = set(excluded)
+    named = {'{0}/{1}'.format(repository['product'], repository['name']) for repository in source['repositories']}
+    unknown = sorted(excluded - named)
+    if unknown:
+        raise MirrorPlanError('excluded repositories the source view does not hold: {0}'.format(', '.join(unknown)))
+    repositories = [repository for repository in source['repositories']
+                    if '{0}/{1}'.format(repository['product'], repository['name']) not in excluded]
+    kept_labels = {(repository['product_label'], repository['label']) for repository in repositories}
+    gpg_keys = {repository['gpg_key'] for repository in repositories}
+    trimmed = dict(source)
+    trimmed['repositories'] = repositories
+    trimmed['gpg_keys'] = [key for key in source['gpg_keys'] if key['name'] in gpg_keys]
+    trimmed['activation_keys'] = [dict(key, content_overrides=[
+        override for override in key['content_overrides']
+        if (override['product_label'], override['repository_label']) in kept_labels
+    ]) for key in source['activation_keys']]
+    return trimmed
 
 
 class MirrorPlan:
@@ -20,13 +45,25 @@ class MirrorPlan:
     Each repository is fed from the source's publication of it, so the copy serves exactly what the
     source environment serves. A protected publication (one that needs a client certificate) falls
     back to the source repository's own upstream feed.
+
+    With retain_package_versions N > 0 the copy keeps only the N latest versions of each non-modular
+    package (Pulp skips the older ones at sync; modular packages are all kept). Katello allows that
+    only with the additive mirroring policy, so a package the source drops stays in the copy until
+    a newer version of it arrives.
     """
 
-    def __init__(self, source, organization_label):
-        # type: (Mapping, str) -> None
-        self._source = source
+    def __init__(self, source, organization_label, excluded=(), retain_package_versions=0):
+        # type: (Mapping, str, Iterable[str], int) -> None
+        if retain_package_versions < 0:
+            raise MirrorPlanError('retain_package_versions must not be negative: {0}'.format(retain_package_versions))
+        self._source = without_repositories(source, excluded)
         self._organization_label = organization_label
+        self._retain_package_versions = retain_package_versions
         self._refuse_what_cannot_be_copied()
+
+    def gpg_keys(self):
+        # type: () -> List[dict]
+        return list(self._source['gpg_keys'])
 
     def products(self):
         # type: () -> List[dict]
@@ -45,6 +82,8 @@ class MirrorPlan:
             'url': repository['upstream_url'] if repository['protected'] else repository['publication_url'],
             'unprotected': not repository['protected'],
             'gpg_key': repository['gpg_key'],
+            'mirroring_policy': 'additive' if self._retain_package_versions else 'mirror_content_only',
+            'retain_package_versions_count': self._retain_package_versions or None,
         } for repository in self._source['repositories']]
 
     def content_view_repositories(self):
@@ -78,6 +117,7 @@ class MirrorPlan:
     def as_dict(self):
         # type: () -> dict
         return {
+            'gpg_keys': self.gpg_keys(),
             'products': self.products(),
             'repositories': self.repositories(),
             'content_view_repositories': self.content_view_repositories(),
@@ -98,17 +138,29 @@ class MirrorPlan:
                 ', '.join(no_feed)))
 
 
-def rpm_count_mismatches(source, copy):
-    # type: (Mapping, Mapping) -> List[str]
-    """Publication-fed repositories whose copy does not hold as many RPMs as the source; matched by labels."""
+def rpm_count_mismatches(source, copy, excluded=(), retain_package_versions=0):
+    # type: (Mapping, Mapping, Iterable[str], int) -> List[str]
+    """Publication-fed repositories whose copy does not hold what the source does; matched by labels.
+
+    A full copy must hold as many RPMs as the source. A latest-only copy (retain_package_versions > 0)
+    holds fewer, and how many the counts cannot tell: it must hold some if the source has any, and
+    never more than the source.
+    """
     copied = {(repository['product_label'], repository['label']): repository['rpm_count']
               for repository in copy['repositories']}
     mismatches = []
-    for repository in source['repositories']:
+    for repository in without_repositories(source, excluded)['repositories']:
         if repository['protected']:
             continue
-        count = copied.get((repository['product_label'], repository['label']), 'missing')
-        if count != repository['rpm_count']:
+        expected = repository['rpm_count']
+        count = copied.get((repository['product_label'], repository['label']))
+        if count is None:
+            wrong = True
+        elif retain_package_versions:
+            wrong = count > expected or (expected > 0 and count == 0)
+        else:
+            wrong = count != expected
+        if wrong:
             mismatches.append('{0}/{1}: source {2}, copy {3}'.format(
-                repository['product'], repository['name'], repository['rpm_count'], count))
+                repository['product'], repository['name'], expected, 'missing' if count is None else count))
     return mismatches

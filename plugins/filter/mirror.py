@@ -12,9 +12,16 @@ from ansible_collections.aursu.katello.plugins.module_utils.mirror_plan import (
     MirrorPlan, MirrorPlanError, rpm_count_mismatches)
 
 
-def mirror_plan(source, organization_label):
+def mirror_plan(source, organization_label, excluded=(), retain_package_versions=0):
     try:
-        return MirrorPlan(source, organization_label).as_dict()
+        return MirrorPlan(source, organization_label, excluded, retain_package_versions).as_dict()
+    except MirrorPlanError as error:
+        raise AnsibleFilterError(str(error))
+
+
+def rpm_count_mismatches_filter(source, copy, excluded=(), retain_package_versions=0):
+    try:
+        return rpm_count_mismatches(source, copy, excluded, retain_package_versions)
     except MirrorPlanError as error:
         raise AnsibleFilterError(str(error))
 
@@ -24,5 +31,5 @@ class FilterModule:
     def filters(self):
         return {
             'mirror_plan': mirror_plan,
-            'rpm_count_mismatches': rpm_count_mismatches,
+            'rpm_count_mismatches': rpm_count_mismatches_filter,
         }

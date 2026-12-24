@@ -18,6 +18,9 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   publications, the environment, the content view, a version published only
   when Katello reports `needs_publish` and promoted, host collections,
   activation keys with overrides - then compare RPM counts with the source.
+  Optionally latest-only (`mirror_content_view_retain_package_versions`) and
+  without some of the source's repositories
+  (`mirror_content_view_exclude_repositories`).
 - Filters `mirror_plan` and `rpm_count_mismatches`, the role's computing part.
 - Dependency on `theforeman.foreman` (>=6.0.0,<7.0.0) for the role's object
   management.

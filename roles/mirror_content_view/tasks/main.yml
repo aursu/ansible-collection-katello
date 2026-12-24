@@ -18,7 +18,9 @@
   ansible.builtin.set_fact:
     _mirror_content_view_plan: >-
       {{ mirror_content_view_source
-         | aursu.katello.mirror_plan(_mirror_content_view_organization.organization.label) }}
+         | aursu.katello.mirror_plan(_mirror_content_view_organization.organization.label,
+                                     mirror_content_view_exclude_repositories,
+                                     mirror_content_view_retain_package_versions) }}
   run_once: true
 
 - name: GPG keys the repositories name
@@ -27,7 +29,7 @@
     name: "{{ item.name }}"
     content_type: gpg_key
     content: "{{ item.content }}"
-  loop: "{{ mirror_content_view_source.gpg_keys }}"
+  loop: "{{ _mirror_content_view_plan.gpg_keys }}"
   loop_control:
     label: "{{ item.name }}"
   delegate_to: localhost
@@ -63,7 +65,8 @@
     label: "{{ item.label }}"
     content_type: yum
     url: "{{ item.url }}"
-    mirroring_policy: mirror_content_only
+    mirroring_policy: "{{ item.mirroring_policy }}"
+    retain_package_versions_count: "{{ item.retain_package_versions_count | default(omit, true) }}"
     download_policy: "{{ mirror_content_view_download_policy }}"
     unprotected: "{{ item.unprotected }}"
     gpg_key: "{{ item.gpg_key | default(omit, true) }}"
@@ -85,7 +88,7 @@
   delegate_to: localhost
   run_once: true
 
-- name: The content view, holding exactly the source's repositories
+- name: The content view, holding the source's repositories but the excluded ones
   theforeman.foreman.content_view:  # noqa: args[module]
     organization: "{{ mirror_content_view_organization }}"
     name: "{{ mirror_content_view_source.content_view.name }}"
@@ -177,11 +180,14 @@
       - _mirror_content_view_mismatches | length == 0
     success_msg: >-
       {{ mirror_content_view_source.content_view.name }} in {{ mirror_content_view_source.lifecycle_environment.name }}:
-      copy version {{ _mirror_content_view_copy.content_view.version }} holds as many RPMs as source version
+      copy version {{ _mirror_content_view_copy.content_view.version }} matches the RPM counts of source version
       {{ mirror_content_view_source.content_view.version }} in every publication-fed repository
     fail_msg: "RPM counts differ from the source: {{ _mirror_content_view_mismatches | join('; ') }}"
   vars:
     _mirror_content_view_mismatches: >-
-      {{ mirror_content_view_source | aursu.katello.rpm_count_mismatches(_mirror_content_view_copy) }}
+      {{ mirror_content_view_source
+         | aursu.katello.rpm_count_mismatches(_mirror_content_view_copy,
+                                              mirror_content_view_exclude_repositories,
+                                              mirror_content_view_retain_package_versions) }}
   when: not ansible_check_mode
   run_once: true

@@ -1,12 +1,15 @@
 DOCUMENTATION:
   name: rpm_count_mismatches
-  short_description: Repositories whose copy holds a different number of RPMs than the source
+  short_description: Repositories whose copy does not hold the RPMs the source does
   description:
     - Compares two M(aursu.katello.published_content_view_info) results, the source and its copy,
       repository by repository (matched by product label and repository label).
     - Repositories fed from an upstream feed instead of the source's publication (protected ones)
-      are skipped, since their content is not the source's.
-  positional: copy
+      are skipped, since their content is not the source's, and so are excluded ones.
+    - A full copy must hold as many RPMs as the source. A latest-only copy
+      (O(retain_package_versions) above 0) must hold some if the source has any, and no more than
+      the source; the counts cannot tell more.
+  positional: copy, excluded, retain_package_versions
   options:
     _input:
       description: The source, a M(aursu.katello.published_content_view_info) result.
@@ -16,11 +19,21 @@ DOCUMENTATION:
       description: The copy, a M(aursu.katello.published_content_view_info) result.
       type: dict
       required: true
+    excluded:
+      description: Repositories of the source view left out of the copy, each C(Product/Repository).
+      type: list
+      elements: str
+      default: []
+    retain_package_versions:
+      description: The value the copy was built with; 0 for a full copy.
+      type: int
+      default: 0
   author:
     - Alexander Ursu (@aursu)
 
 EXAMPLES: |
   mismatches: "{{ source | aursu.katello.rpm_count_mismatches(copy) }}"
+  latest_only: "{{ source | aursu.katello.rpm_count_mismatches(copy, ['Rocky/Devel_EL8'], 1) }}"
 
 RETURN:
   _value:

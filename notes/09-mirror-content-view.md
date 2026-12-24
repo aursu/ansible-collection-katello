@@ -47,8 +47,23 @@ main one, anonymously, for open publications.
   (`content_view_environments`, multi-CV era); overrides of content outside the
   view take no effect on a host, so they are reported (`ignored_overrides`),
   not copied. A key that registers hosts anywhere else is refused.
+- **Latest-only copy** (`retain_package_versions` N > 0): Katello's
+  `retain_package_versions_count`, i.e. Pulp's `retain_package_versions`. Pulp
+  puts the older non-modular versions on the skip list while it parses
+  `primary.xml`, so they are never downloaded, and removes them from each new
+  repository version; modular packages are exempt (a module stream may pin a
+  version that is not the newest). Katello and Pulp both refuse it unless the
+  mirroring policy is `additive`, so the plan switches the policy with it.
+  For a typical EL8 view this cuts the copy from about 245 GiB to about 51 GiB.
+- **Excluded repositories** (`Product/Repository`): taken out of the source
+  description before planning, with their overrides and their now unused GPG
+  keys; a name the source does not hold is refused, so a typo cannot pass as
+  "nothing excluded".
 - **Verification**: the copy is read back with the same module and compared
-  repository by repository on RPM counts (upstream-fed repositories skipped).
+  repository by repository on RPM counts (upstream-fed and excluded
+  repositories skipped). A latest-only copy can only be checked for holding
+  some RPMs and no more than the source: the expected latest count would need
+  the source's `primary.xml`, which the target side may not be able to fetch.
 - **Computation in Python, not Jinja.** ansible-core 2.19 stopped turning a
   string that looks like a list back into a list, so Jinja loops that build
   argument lists are out; `MirrorPlan` builds them and is unit-tested.
@@ -66,10 +81,17 @@ main one, anonymously, for open publications.
   upstream credentials; this needs custom repositories fed anonymously.
 - **Publish on every run** or **on "sync changed"**: the first breaks
   idempotency, the second misses a publish that failed after a changing sync.
+- **Latest-only by filtering the source view** (a filtered content view on the
+  source, or package filters in the copy's view): the copy's repositories
+  would still download every version; only the repository retention count
+  keeps the old versions off the target's disk.
+- **`on_demand` instead of latest-only**: the target would fetch packages from
+  the source when its hosts first ask, so hosts would depend on the
+  source being reachable at install time.
 
 ## Verification
 
-Unit tests (56, 12 new), ansible-test sanity, ansible-lint (production),
+Unit tests (63, 19 new), ansible-test sanity, ansible-lint (production),
 ansible-doc for the module, both filters and both roles, on
 `rockylinux:10.3.20261112.0-ansible` (ansible-core 2.21.7). The first real run
 is against an isolated Katello, before the release.

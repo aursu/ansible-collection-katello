@@ -13,9 +13,10 @@ role goes to the target:
    from the **source's publication** of it (`mirror_content_only`), so the copy
    holds what the source environment serves, not what its upstream holds today.
    A protected publication (one that needs a client certificate) falls back to
-   the source repository's own upstream feed;
+   the source repository's own upstream feed. Optionally latest-only: see
+   below;
 3. `aursu.katello.repository_sync` for each repository;
-4. the content view with exactly these repositories; a new version is
+4. the content view with these repositories; a new version is
    published only when Katello reports `needs_publish`, then promoted;
 5. host collections and activation keys, with the source's repository
    overrides (content labels rewritten to the target organization's label);
@@ -25,6 +26,21 @@ role goes to the target:
 A second run changes nothing unless the source changed. What to build is
 computed by the filter `aursu.katello.mirror_plan`; it refuses repositories
 that are not yum, and protected ones with no upstream feed.
+
+## Latest-only copy, excluded repositories
+
+`mirror_content_view_retain_package_versions: 1` keeps only the latest version
+of each non-modular package (N keeps N). Pulp skips the older versions at sync,
+so they are never downloaded; modular packages (EL8 module streams) are all
+kept, since a stream may need a version that is not the newest. Katello allows
+a retention count only with mirroring policy `additive`, so the repositories
+are additive then: a package the source drops stays in the copy until a newer
+version of it arrives. The RPM count check can only verify that each copy holds
+some RPMs and no more than the source.
+
+`mirror_content_view_exclude_repositories` leaves repositories of the source
+view out (`Product/Repository`), with their activation key overrides and
+their GPG keys unless another repository names them.
 
 ## Requirements
 
@@ -39,6 +55,8 @@ with it) and the Python package `requests` on the controller.
 | `mirror_content_view_organization` | required | Target organization, name or label |
 | `mirror_content_view_sync_plan` | `""` | Existing target sync plan to attach the products to; empty attaches none |
 | `mirror_content_view_download_policy` | `immediate` | `immediate` keeps a full copy; `on_demand` fetches from the source on first use |
+| `mirror_content_view_exclude_repositories` | `[]` | Repositories of the source view to leave out, each `Product/Repository` |
+| `mirror_content_view_retain_package_versions` | `0` | `0` copies every version; `N` keeps the N latest of each non-modular package |
 | `mirror_content_view_sync_timeout` | `3600` | Seconds to wait for each repository's sync |
 
 ## Connection

@@ -38,10 +38,30 @@ class TestMirrorPlan(unittest.TestCase):
         self.assertEqual([
             {'product': 'Rocky', 'name': 'BaseOS_EL9', 'label': 'BaseOS_EL9',
              'url': SERVER + '/pulp/content/Example/Live/Example_EL9/custom/Rocky/BaseOS_EL9/',
-             'unprotected': True, 'gpg_key': ''},
+             'unprotected': True, 'gpg_key': '',
+             'mirroring_policy': 'mirror_content_only', 'retain_package_versions_count': None},
             {'product': 'Vendor', 'name': 'Vendor_EL9', 'label': 'Vendor_EL9', 'url': 'https://vendor.example/el9/',
-             'unprotected': False, 'gpg_key': 'Vendor_GPG'},
+             'unprotected': False, 'gpg_key': 'Vendor_GPG',
+             'mirroring_policy': 'mirror_content_only', 'retain_package_versions_count': None},
         ], self.plan['repositories'])
+
+    def test_gpg_keys_the_repositories_name(self):
+        self.assertEqual(['Vendor_GPG'], [key['name'] for key in self.plan['gpg_keys']])
+
+    def test_latest_only_copy_is_additive_with_a_retention_count(self):
+        repositories = MirrorPlan(self.source, 'Target', retain_package_versions=1).repositories()
+        self.assertEqual({('additive', 1)},
+                         {(item['mirroring_policy'], item['retain_package_versions_count']) for item in repositories})
+
+    def test_excluded_repository_goes_with_its_product_key_and_override(self):
+        plan = MirrorPlan(self.source, 'Target', excluded=['Vendor/Vendor_EL9']).as_dict()
+        self.assertEqual([{'name': 'Rocky', 'label': 'Rocky'}], plan['products'])
+        self.assertEqual(['BaseOS_EL9'], [item['name'] for item in plan['repositories']])
+        self.assertEqual([{'name': 'BaseOS_EL9', 'product': 'Rocky'}], plan['content_view_repositories'])
+        self.assertEqual([], plan['gpg_keys'])
+        self.assertEqual([{'label': 'Target_Rocky_BaseOS_EL9', 'override': 'enabled'}],
+                         plan['activation_keys'][0]['content_overrides'])
+        self.assertEqual(2, len(self.source['repositories']), 'the source itself is left as it was')
 
     def test_content_view_holds_every_repository(self):
         self.assertEqual([{'name': 'BaseOS_EL9', 'product': 'Rocky'}, {'name': 'Vendor_EL9', 'product': 'Vendor'}],
@@ -65,6 +85,18 @@ class TestMirrorPlan(unittest.TestCase):
         plan = MirrorPlan(published(activation_keys=()), 'Target').as_dict()
         self.assertEqual(([], []), (plan['activation_keys'], plan['host_collections']))
 
+    def test_refuses_an_unknown_exclusion_and_a_negative_retention(self):
+        with self.assertRaises(MirrorPlanError) as raised:
+            MirrorPlan(self.source, 'Target', excluded=['Vendor_EL9'])
+        self.assertIn('the source view does not hold: Vendor_EL9', str(raised.exception))
+        with self.assertRaises(MirrorPlanError):
+            MirrorPlan(self.source, 'Target', retain_package_versions=-1)
+
+    def test_excluding_a_repository_it_cannot_copy_lets_the_rest_through(self):
+        self.source['repositories'][1]['upstream_url'] = ''
+        plan = MirrorPlan(self.source, 'Target', excluded=['Vendor/Vendor_EL9']).as_dict()
+        self.assertEqual(['BaseOS_EL9'], [item['name'] for item in plan['repositories']])
+
     def test_refuses_what_it_cannot_copy(self):
         not_yum = copy.deepcopy(self.source)
         not_yum['repositories'][0]['content_type'] = 'docker'
@@ -79,6 +111,8 @@ class TestMirrorPlan(unittest.TestCase):
     def test_filter_turns_refusal_into_a_filter_error(self):
         mirror_plan = FilterModule().filters()['mirror_plan']
         self.assertEqual(self.plan, mirror_plan(self.source, 'Target'))
+        self.assertEqual(['BaseOS_EL9'], [item['name'] for item in
+                                          mirror_plan(self.source, 'Target', ['Vendor/Vendor_EL9'], 1)['repositories']])
         self.source['repositories'][0]['content_type'] = 'file'
         with self.assertRaises(AnsibleFilterError):
             mirror_plan(self.source, 'Target')
@@ -104,8 +138,26 @@ class TestRpmCountMismatches(unittest.TestCase):
         self.copy['repositories'][1]['rpm_count'] = 99
         self.assertEqual([], rpm_count_mismatches(self.source, self.copy))
 
-    def test_registered_as_a_filter(self):
-        self.assertIs(rpm_count_mismatches, FilterModule().filters()['rpm_count_mismatches'])
+    def test_excluded_repository_is_not_expected_in_the_copy(self):
+        self.copy['repositories'] = self.copy['repositories'][1:]
+        self.assertEqual([], rpm_count_mismatches(self.source, self.copy, ['Rocky/BaseOS_EL9']))
+
+    def test_latest_only_copy_holds_some_and_no_more_than_the_source(self):
+        for count, expected in ((1, []), (1500, []),
+                                (0, ['Rocky/BaseOS_EL9: source 1500, copy 0']),
+                                (1501, ['Rocky/BaseOS_EL9: source 1500, copy 1501'])):
+            self.copy['repositories'][0]['rpm_count'] = count
+            self.assertEqual(expected, rpm_count_mismatches(self.source, self.copy, retain_package_versions=1))
+        self.source['repositories'][0]['rpm_count'] = 0
+        self.copy['repositories'][0]['rpm_count'] = 0
+        self.assertEqual([], rpm_count_mismatches(self.source, self.copy, retain_package_versions=1))
+
+    def test_filter_passes_the_options_and_turns_refusal_into_a_filter_error(self):
+        mismatches = FilterModule().filters()['rpm_count_mismatches']
+        self.copy['repositories'][0]['rpm_count'] = 7
+        self.assertEqual([], mismatches(self.source, self.copy, [], 1))
+        with self.assertRaises(AnsibleFilterError):
+            mismatches(self.source, self.copy, ['Nope/Nope'])
 
 
 if __name__ == '__main__':
