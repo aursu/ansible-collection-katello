@@ -1,0 +1,48 @@
+DOCUMENTATION:
+  name: mirror_plan
+  short_description: The objects a copy of a published content view needs
+  description:
+    - Turns a M(aursu.katello.published_content_view_info) result into the arguments the
+      C(theforeman.foreman) modules take to build a copy in another organization - GPG keys,
+      products, repositories, the view's repository list, host collections, activation keys.
+    - Each repository is fed from the source's publication of it. A protected publication (one
+      that needs a client certificate) falls back to the source repository's upstream feed.
+    - Excluded repositories are left out with their activation key overrides, and with their GPG
+      keys unless another repository names them.
+    - With O(retain_package_versions) above 0 the repositories keep only that many latest versions
+      of each non-modular package (mirroring policy C(additive), which Katello requires for it);
+      otherwise they mirror the publication (C(mirror_content_only)).
+    - Fails for a repository that is not yum, for a protected one with no upstream feed, and for an
+      excluded name the source does not hold.
+  positional: organization_label, excluded, retain_package_versions
+  options:
+    _input:
+      description: The registered result of M(aursu.katello.published_content_view_info).
+      type: dict
+      required: true
+    organization_label:
+      description: Label of the target organization; activation key overrides name content by it.
+      type: str
+      required: true
+    excluded:
+      description: Repositories of the source view to leave out, each C(Product/Repository).
+      type: list
+      elements: str
+      default: []
+    retain_package_versions:
+      description: How many latest versions of each non-modular package to keep; 0 keeps every version.
+      type: int
+      default: 0
+  author:
+    - Alexander Ursu (@aursu)
+
+EXAMPLES: |
+  plan: "{{ source | aursu.katello.mirror_plan('Example') }}"
+  latest_only: "{{ source | aursu.katello.mirror_plan('Example', ['Rocky/Devel_EL8'], 1) }}"
+
+RETURN:
+  _value:
+    description: >-
+      C(gpg_keys), C(products), C(repositories), C(content_view_repositories), C(host_collections),
+      C(activation_keys), each a list in the shape the matching C(theforeman.foreman) module takes.
+    type: dict

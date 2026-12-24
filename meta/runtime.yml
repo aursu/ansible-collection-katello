@@ -5,3 +5,4 @@ action_groups:
   katello:
     - repository_sync
     - content_view_packages
+    - published_content_view_info

@@ -22,6 +22,7 @@ class StateError(Exception):
 class LifecycleEnvironment:
     environment_id: int
     name: str
+    label: str = ''
 
     @classmethod
     def find(cls, api, organization, name):
@@ -31,13 +32,14 @@ class LifecycleEnvironment:
                    if record['name'] == name]
         if len(matches) != 1:
             raise NotFoundError('lifecycle environment {0!r}: {1} matches'.format(name, len(matches)))
-        return cls(matches[0]['id'], matches[0]['name'])
+        return cls(matches[0]['id'], matches[0]['name'], matches[0].get('label', ''))
 
 
 @dataclass(frozen=True)
 class ContentView:
     content_view_id: int
     name: str
+    label: str = ''
 
     @classmethod
     def find(cls, api, organization, name):
@@ -48,7 +50,7 @@ class ContentView:
                    if record['name'] == name and not record.get('composite')]
         if len(matches) != 1:
             raise NotFoundError('content view {0!r} (not composite): {1} matches'.format(name, len(matches)))
-        return cls(matches[0]['id'], matches[0]['name'])
+        return cls(matches[0]['id'], matches[0]['name'], matches[0].get('label', ''))
 
     def repository_in(self, api, environment, library_repository):
         # type: (object, LifecycleEnvironment, object) -> int

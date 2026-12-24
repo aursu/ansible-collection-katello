@@ -1,0 +1,3 @@
+---
+# A view served in Library needs no environment of its own and no promotion.
+_mirror_content_view_in_library: "{{ mirror_content_view_source.lifecycle_environment.name == 'Library' }}"

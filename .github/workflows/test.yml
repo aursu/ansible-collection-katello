@@ -91,9 +91,15 @@ jobs:
           ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}
         run: |
           set -e
-          for m in repository_sync content_view_packages; do
+          for m in repository_sync content_view_packages published_content_view_info; do
             ansible-doc "aursu.katello.${m}" >/dev/null
             echo "module aursu.katello.${m}: OK"
           done
-          ansible-doc -t role aursu.katello.ship_builds >/dev/null
-          echo "role aursu.katello.ship_builds: OK"
+          for f in mirror_plan rpm_count_mismatches; do
+            ansible-doc -t filter "aursu.katello.${f}" >/dev/null
+            echo "filter aursu.katello.${f}: OK"
+          done
+          for r in ship_builds mirror_content_view; do
+            ansible-doc -t role "aursu.katello.${r}" >/dev/null
+            echo "role aursu.katello.${r}: OK"
+          done

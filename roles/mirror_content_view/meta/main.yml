@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Alexander Ursu
+  description: Copy a content view, as one lifecycle environment of another Katello serves it, into an organization.
+  license: MIT
+  min_ansible_version: "2.15"
+  galaxy_tags:
+    - katello
+    - foreman
+    - mirror
+dependencies: []
