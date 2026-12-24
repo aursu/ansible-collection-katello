@@ -93,5 +93,13 @@ main one, anonymously, for open publications.
 
 Unit tests (63, 19 new), ansible-test sanity, ansible-lint (production),
 ansible-doc for the module, both filters and both roles, on
-`rockylinux:10.3.20261112.0-ansible` (ansible-core 2.21.7). The first real run
-is against an isolated Katello, before the release.
+`rockylinux:10.3.20261112.0-ansible` (ansible-core 2.21.7).
+
+Real run, 2026-12-24: an EL8 view of 15 repositories (version 12.0 in a
+non-Library environment, one activation key with 15 overrides), copied into an
+empty organization of a Foreman 3.19 / Katello target, latest-only
+(`retain_package_versions: 1`) with one repository excluded. First run: 24
+minutes, `changed=10`, 14 repositories synced (AppStream parsed 9942
+packages, the count estimated beforehand from `primary.xml`), version 1.0
+published and promoted, the RPM count check passed. Second run: `changed=0`,
+publish skipped on `needs_publish: false`.
