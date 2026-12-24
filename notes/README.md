@@ -6,11 +6,11 @@ landed. Not part of the published collection (`build_ignore`).
 
 | # | Release | Subject |
 |---|---|---|
-| [01](01-collection-scope.md) | — | Why a collection of its own, and what it does not do |
-| [02](02-katello-api.md) | — | `KatelloApi`: the transport every module shares |
-| [03](03-foreman-task.md) | — | `ForemanTask`: waiting for a task and judging its result |
-| [04](04-repository-sync.md) | — | `repository_sync`: one repository into Library, changed by result |
-| [05](05-content-view-packages.md) | — | `content_view_packages`: named builds into the version hosts see |
-| [06](06-ship-builds-role.md) | — | `ship_builds`: the role that composes the two modules |
-| [07](07-unit-tests-and-ci.md) | — | Unit tests on an in-memory Katello, and the test workflow |
-| [08](08-release-workflow.md) | — | Release by tag: pre-flight, tests, Galaxy, GitHub release |
+| [01](01-collection-scope.md) | 1.0.0 | Why a collection of its own, and what it does not do |
+| [02](02-katello-api.md) | 1.0.0 | `KatelloApi`: the transport every module shares |
+| [03](03-foreman-task.md) | 1.0.0 | `ForemanTask`: waiting for a task and judging its result |
+| [04](04-repository-sync.md) | 1.0.0 | `repository_sync`: one repository into Library, changed by result |
+| [05](05-content-view-packages.md) | 1.0.0 | `content_view_packages`: named builds into the version hosts see |
+| [06](06-ship-builds-role.md) | 1.0.0 | `ship_builds`: the role that composes the two modules |
+| [07](07-unit-tests-and-ci.md) | 1.0.0 | Unit tests on an in-memory Katello, and the test workflow |
+| [08](08-release-workflow.md) | 1.0.0 | Release by tag: pre-flight, tests, Galaxy, GitHub release |
