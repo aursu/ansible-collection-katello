@@ -138,6 +138,8 @@ class ContentViewPackages:
 
     def run(self):
         params = self._module.params
+        if not params['lifecycle_environments'] or not params['builds']:
+            self._module.fail_json(msg='lifecycle_environments and builds must not be empty')
         api = KatelloApi.from_module(self._module)
         try:
             organization = Organization.find(api, params['organization'])

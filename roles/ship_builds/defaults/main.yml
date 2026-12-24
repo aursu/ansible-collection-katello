@@ -1,0 +1,9 @@
+---
+# Required, no default: ship_builds_organization, ship_builds_product, ship_builds_repository,
+# ship_builds_content_view, ship_builds_lifecycle_environments, ship_builds_nvrs.
+
+# Description of the new version; empty means one naming the builds.
+ship_builds_description: ""
+# Seconds to wait for the sync and for the incremental update.
+ship_builds_sync_timeout: 3600
+ship_builds_update_timeout: 3600

@@ -1,2 +1,7 @@
 ---
 requires_ansible: '>=2.15.0'
+# One group for the connection options: module_defaults: {group/aursu.katello.katello: {server_url: ...}}
+action_groups:
+  katello:
+    - repository_sync
+    - content_view_packages
