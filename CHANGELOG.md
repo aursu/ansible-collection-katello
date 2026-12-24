@@ -6,6 +6,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
 ### Added
 
 - Module `repository_sync`: sync one repository into Library; `changed` only

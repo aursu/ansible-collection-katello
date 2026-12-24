@@ -22,7 +22,13 @@ Connection options for both modules: environment `FOREMAN_SERVER_URL`,
 `FOREMAN_USERNAME`, `FOREMAN_PASSWORD`, `FOREMAN_VALIDATE_CERTS`, or
 `module_defaults` for the action group `group/aursu.katello.katello`.
 
-Status: under development, nothing released yet.
+Install from Ansible Galaxy:
+
+```
+ansible-galaxy collection install aursu.katello:==1.0.0
+```
+
+Changes: [CHANGELOG.md](CHANGELOG.md).
 
 Requirements: Foreman with Katello, API v2. No Python packages beyond
 ansible-core; the API is called with `ansible.module_utils.urls`.
