@@ -6,6 +6,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+
 ### Added
 
 - Module `published_content_view_info`: describe, read-only, a content view as
