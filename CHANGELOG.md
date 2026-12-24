@@ -17,3 +17,6 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - Action group `katello` for the connection options in `module_defaults`.
 - Unit tests on an in-memory Katello; GitHub Actions workflow `test`
   (unit tests, sanity, ansible-lint, ansible-doc).
+- GitHub Actions workflow `release`: on a tag `v*`, pre-flight (tag matches
+  `galaxy.yml`, version free on Galaxy), unit tests, publish to Galaxy,
+  GitHub release with the tarball.
