@@ -1,0 +1,11 @@
+---
+galaxy_info:
+  author: Alexander Ursu
+  description: Ship named RPM builds from an upstream repository to a Katello content view's environments.
+  license: MIT
+  min_ansible_version: "2.15"
+  galaxy_tags:
+    - katello
+    - foreman
+    - packaging
+dependencies: []

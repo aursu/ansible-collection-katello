@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to `aursu.katello` are documented here.
+
+This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Module `repository_sync`: sync one repository into Library; `changed` only
+  when the Pulp repository version changed.
+- Module `content_view_packages`: add every package of named RPM builds from a
+  Library repository to the content view version named lifecycle environments
+  serve, by one incremental update, verified afterwards.
+- Role `ship_builds`: `repository_sync`, then `content_view_packages`.
+- Action group `katello` for the connection options in `module_defaults`.

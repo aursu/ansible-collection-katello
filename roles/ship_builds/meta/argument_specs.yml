@@ -1,0 +1,50 @@
+---
+argument_specs:
+  main:
+    short_description: Ship named RPM builds from an upstream repository to a content view's environments
+    description:
+      - Syncs one Library repository with M(aursu.katello.repository_sync), then adds every package
+        of the named builds to the content view version the named environments serve with
+        M(aursu.katello.content_view_packages). Nothing else in the view changes.
+      - Connection options come from the environment (C(FOREMAN_SERVER_URL), C(FOREMAN_USERNAME),
+        C(FOREMAN_PASSWORD), C(FOREMAN_VALIDATE_CERTS)) or from C(module_defaults) for the action
+        group C(group/aursu.katello.katello).
+    options:
+      ship_builds_organization:
+        type: str
+        required: true
+        description: Organization name or label.
+      ship_builds_product:
+        type: str
+        required: true
+        description: Product of the Library repository.
+      ship_builds_repository:
+        type: str
+        required: true
+        description: Library repository the builds are synced into and taken from.
+      ship_builds_content_view:
+        type: str
+        required: true
+        description: Content view (not composite) whose served version gets the builds.
+      ship_builds_lifecycle_environments:
+        type: list
+        elements: str
+        required: true
+        description: Environments that get the new version; all must serve the same version now.
+      ship_builds_nvrs:
+        type: list
+        elements: str
+        required: true
+        description: Source NVRs of the builds, for example C(httpd-2.4.71-8.el9).
+      ship_builds_description:
+        type: str
+        default: ""
+        description: Description of the new version; empty means one naming the builds.
+      ship_builds_sync_timeout:
+        type: int
+        default: 3600
+        description: Seconds to wait for the sync task.
+      ship_builds_update_timeout:
+        type: int
+        default: 3600
+        description: Seconds to wait for the incremental update task.

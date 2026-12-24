@@ -1,0 +1,36 @@
+---
+# API calls only: they run once, on the controller, whatever hosts the play targets.
+# noqa args[module]: server_url, username and password come from the environment or from
+# module_defaults (group/aursu.katello.katello), which the linter cannot see.
+
+- name: Sync the Library repository the builds come from
+  aursu.katello.repository_sync:  # noqa: args[module]
+    organization: "{{ ship_builds_organization }}"
+    product: "{{ ship_builds_product }}"
+    repository: "{{ ship_builds_repository }}"
+    timeout: "{{ ship_builds_sync_timeout }}"
+  delegate_to: localhost
+  run_once: true
+  register: _ship_builds_sync
+
+- name: Add the builds to the content view version the environments serve
+  aursu.katello.content_view_packages:  # noqa: args[module]
+    organization: "{{ ship_builds_organization }}"
+    content_view: "{{ ship_builds_content_view }}"
+    lifecycle_environments: "{{ ship_builds_lifecycle_environments }}"
+    product: "{{ ship_builds_product }}"
+    repository: "{{ ship_builds_repository }}"
+    builds: "{{ ship_builds_nvrs }}"
+    description: "{{ ship_builds_description | default(omit, true) }}"
+    timeout: "{{ ship_builds_update_timeout }}"
+  delegate_to: localhost
+  run_once: true
+  register: _ship_builds_update
+
+- name: Report what the environments serve now
+  ansible.builtin.debug:
+    msg: >-
+      {{ ship_builds_content_view }} in {{ ship_builds_lifecycle_environments | join(', ') }}:
+      {{ _ship_builds_update.version_before }} -> {{ _ship_builds_update.version_after }},
+      {{ (_ship_builds_update.added | join(', ')) if _ship_builds_update.added else 'nothing to add' }}
+  run_once: true

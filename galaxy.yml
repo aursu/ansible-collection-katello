@@ -8,9 +8,11 @@ description: >
   Precise Foreman/Katello content operations: sync one repository, ship named
   RPM builds into the content view version hosts consume via incremental
   update - without publishing everything else that changed in Library.
-license: MIT
+license:
+  - MIT
 license_file: ''
 tags:
+  - infrastructure
   - katello
   - foreman
   - pulp
