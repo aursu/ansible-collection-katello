@@ -12,3 +12,4 @@ landed. Not part of the published collection (`build_ignore`).
 | [04](04-repository-sync.md) | — | `repository_sync`: one repository into Library, changed by result |
 | [05](05-content-view-packages.md) | — | `content_view_packages`: named builds into the version hosts see |
 | [06](06-ship-builds-role.md) | — | `ship_builds`: the role that composes the two modules |
+| [07](07-unit-tests-and-ci.md) | — | Unit tests on an in-memory Katello, and the test workflow |

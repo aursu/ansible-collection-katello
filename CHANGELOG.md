@@ -15,3 +15,5 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   serve, by one incremental update, verified afterwards.
 - Role `ship_builds`: `repository_sync`, then `content_view_packages`.
 - Action group `katello` for the connection options in `module_defaults`.
+- Unit tests on an in-memory Katello; GitHub Actions workflow `test`
+  (unit tests, sanity, ansible-lint, ansible-doc).
