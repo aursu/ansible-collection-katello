@@ -7,3 +7,7 @@ landed. Not part of the published collection (`build_ignore`).
 | # | Release | Subject |
 |---|---|---|
 | [01](01-collection-scope.md) | — | Why a collection of its own, and what it does not do |
+| [02](02-katello-api.md) | — | `KatelloApi`: the transport every module shares |
+| [03](03-foreman-task.md) | — | `ForemanTask`: waiting for a task and judging its result |
+| [04](04-repository-sync.md) | — | `repository_sync`: one repository into Library, changed by result |
+| [05](05-content-view-packages.md) | — | `content_view_packages`: named builds into the version hosts see |

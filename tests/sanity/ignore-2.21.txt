@@ -1,0 +1,2 @@
+plugins/modules/repository_sync.py validate-modules:missing-gplv3-license # MIT collection: the check assumes ansible-core's own GPLv3 header
+plugins/modules/content_view_packages.py validate-modules:missing-gplv3-license # MIT collection: the check assumes ansible-core's own GPLv3 header
