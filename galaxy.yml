@@ -7,7 +7,8 @@ authors:
 description: >
   Precise Foreman/Katello content operations: sync one repository, ship named
   RPM builds into the content view version hosts consume via incremental
-  update - without publishing everything else that changed in Library.
+  update - without publishing everything else that changed in Library - and
+  mirror a content view, as one environment of another Katello serves it.
 license:
   - MIT
 license_file: ''
@@ -17,7 +18,9 @@ tags:
   - foreman
   - pulp
   - packaging
-dependencies: {}
+# theforeman.foreman: the CRUD modules the role mirror_content_view calls (needs Python requests).
+dependencies:
+  theforeman.foreman: '>=6.0.0,<7.0.0'
 repository: https://github.com/aursu/ansible-collection-katello.git
 documentation: https://github.com/aursu/ansible-collection-katello
 homepage: https://github.com/aursu/ansible-collection-katello

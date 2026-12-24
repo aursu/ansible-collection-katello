@@ -1,0 +1,9 @@
+---
+# Required, no default: mirror_content_view_source, mirror_content_view_organization.
+
+# Existing sync plan to attach the products to; empty attaches none.
+mirror_content_view_sync_plan: ""
+# How the target stores content: immediate keeps a full copy, on_demand fetches from the source on first use.
+mirror_content_view_download_policy: immediate
+# Seconds to wait for each repository's sync; a first sync of a large repository takes long.
+mirror_content_view_sync_timeout: 3600

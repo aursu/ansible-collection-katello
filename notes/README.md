@@ -14,3 +14,4 @@ landed. Not part of the published collection (`build_ignore`).
 | [06](06-ship-builds-role.md) | 1.0.0 | `ship_builds`: the role that composes the two modules |
 | [07](07-unit-tests-and-ci.md) | 1.0.0 | Unit tests on an in-memory Katello, and the test workflow |
 | [08](08-release-workflow.md) | 1.0.0 | Release by tag: pre-flight, tests, Galaxy, GitHub release |
+| [09](09-mirror-content-view.md) | 1.1.0 | `mirror_content_view`: copy a published view into another Katello |

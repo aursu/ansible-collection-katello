@@ -1,0 +1,29 @@
+DOCUMENTATION:
+  name: rpm_count_mismatches
+  short_description: Repositories whose copy holds a different number of RPMs than the source
+  description:
+    - Compares two M(aursu.katello.published_content_view_info) results, the source and its copy,
+      repository by repository (matched by product label and repository label).
+    - Repositories fed from an upstream feed instead of the source's publication (protected ones)
+      are skipped, since their content is not the source's.
+  positional: copy
+  options:
+    _input:
+      description: The source, a M(aursu.katello.published_content_view_info) result.
+      type: dict
+      required: true
+    copy:
+      description: The copy, a M(aursu.katello.published_content_view_info) result.
+      type: dict
+      required: true
+  author:
+    - Alexander Ursu (@aursu)
+
+EXAMPLES: |
+  mismatches: "{{ source | aursu.katello.rpm_count_mismatches(copy) }}"
+
+RETURN:
+  _value:
+    description: One line per mismatch, C(product/name, source N, copy M); empty when the copy matches.
+    type: list
+    elements: str

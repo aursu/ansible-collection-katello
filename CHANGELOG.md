@@ -6,6 +6,22 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Module `published_content_view_info`: describe, read-only, a content view as
+  hosts registered to it in one lifecycle environment receive it - repositories
+  with publication URL, upstream feed, protection, GPG key and RPM count; the
+  GPG keys; named activation keys with host collections and repository
+  overrides.
+- Role `mirror_content_view`: copy such a description into an organization of
+  another Katello - GPG keys, products and repositories fed from the source's
+  publications, the environment, the content view, a version published only
+  when Katello reports `needs_publish` and promoted, host collections,
+  activation keys with overrides - then compare RPM counts with the source.
+- Filters `mirror_plan` and `rpm_count_mismatches`, the role's computing part.
+- Dependency on `theforeman.foreman` (>=6.0.0,<7.0.0) for the role's object
+  management.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added

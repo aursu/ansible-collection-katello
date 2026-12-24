@@ -1,0 +1,47 @@
+---
+argument_specs:
+  main:
+    short_description: Copy a content view, as another Katello serves it in one environment, into an organization
+    description:
+      - Builds, in one organization of the target Katello, what hosts registered to a content view
+        in one lifecycle environment of the source Katello receive - GPG keys, products and
+        repositories (with the source's labels), the environment after Library, the content view,
+        a published and promoted version, host collections, and activation keys with the source's
+        repository overrides. Then reads the copy back and compares RPM counts repository by
+        repository.
+      - Each repository is fed from the source's publication of it (mirroring policy
+        C(mirror_content_only)), so the copy holds what the source environment serves. A protected
+        publication falls back to the source repository's upstream feed.
+      - Declarative - a second run changes nothing unless the source changed. A new version is
+        published only when the content view reports C(needs_publish).
+      - The source is data only, the result of M(aursu.katello.published_content_view_info). Every
+        call goes to the target; its connection options come from the environment
+        (C(FOREMAN_SERVER_URL), C(FOREMAN_USERNAME), C(FOREMAN_PASSWORD), C(FOREMAN_VALIDATE_CERTS))
+        or from C(module_defaults) for C(group/theforeman.foreman.foreman) and
+        C(group/aursu.katello.katello).
+      - Requires the C(theforeman.foreman) collection (installed with this one) and the Python
+        package C(requests) on the controller.
+    options:
+      mirror_content_view_source:
+        type: dict
+        required: true
+        description: The registered result of M(aursu.katello.published_content_view_info) for the source.
+      mirror_content_view_organization:
+        type: str
+        required: true
+        description: Target organization, name or label.
+      mirror_content_view_sync_plan:
+        type: str
+        default: ""
+        description: Existing sync plan of the target organization to attach the products to; empty attaches none.
+      mirror_content_view_download_policy:
+        type: str
+        default: immediate
+        choices:
+          - immediate
+          - on_demand
+        description: How the target stores content.
+      mirror_content_view_sync_timeout:
+        type: int
+        default: 3600
+        description: Seconds to wait for each repository's sync task.

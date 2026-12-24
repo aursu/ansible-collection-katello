@@ -1,0 +1,187 @@
+---
+# API calls only: they run once, on the controller, whatever hosts the play targets.
+# Every call goes to the target server. Its connection options come from the environment
+# (FOREMAN_SERVER_URL, ...) or from module_defaults for group/theforeman.foreman.foreman and
+# group/aursu.katello.katello, which the linter cannot see: hence noqa args[module].
+# The source is only data here: mirror_content_view_source, read beforehand by
+# aursu.katello.published_content_view_info. What to build from it is computed by the
+# aursu.katello.mirror_plan filter (Python, unit-tested), not in Jinja.
+
+- name: Look up the target organization's label, which content labels start with
+  theforeman.foreman.organization_info:  # noqa: args[module]
+    name: "{{ mirror_content_view_organization }}"
+  delegate_to: localhost
+  run_once: true
+  register: _mirror_content_view_organization
+
+- name: Plan the copy (refuses repositories it cannot copy)
+  ansible.builtin.set_fact:
+    _mirror_content_view_plan: >-
+      {{ mirror_content_view_source
+         | aursu.katello.mirror_plan(_mirror_content_view_organization.organization.label) }}
+  run_once: true
+
+- name: GPG keys the repositories name
+  theforeman.foreman.content_credential:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    name: "{{ item.name }}"
+    content_type: gpg_key
+    content: "{{ item.content }}"
+  loop: "{{ mirror_content_view_source.gpg_keys }}"
+  loop_control:
+    label: "{{ item.name }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: The lifecycle environment the view is served in, after Library
+  theforeman.foreman.lifecycle_environment:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    name: "{{ mirror_content_view_source.lifecycle_environment.name }}"
+    label: "{{ mirror_content_view_source.lifecycle_environment.label }}"
+    prior: Library
+  when: not _mirror_content_view_in_library
+  delegate_to: localhost
+  run_once: true
+
+- name: Products, with the source's labels
+  theforeman.foreman.product:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    name: "{{ item.name }}"
+    label: "{{ item.label }}"
+    sync_plan: "{{ mirror_content_view_sync_plan | default(omit, true) }}"
+  loop: "{{ _mirror_content_view_plan.products }}"
+  loop_control:
+    label: "{{ item.name }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Repositories, each fed from the source's publication
+  theforeman.foreman.repository:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    product: "{{ item.product }}"
+    name: "{{ item.name }}"
+    label: "{{ item.label }}"
+    content_type: yum
+    url: "{{ item.url }}"
+    mirroring_policy: mirror_content_only
+    download_policy: "{{ mirror_content_view_download_policy }}"
+    unprotected: "{{ item.unprotected }}"
+    gpg_key: "{{ item.gpg_key | default(omit, true) }}"
+  loop: "{{ _mirror_content_view_plan.repositories }}"
+  loop_control:
+    label: "{{ item.product }}/{{ item.name }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Sync each repository into Library
+  aursu.katello.repository_sync:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    product: "{{ item.product }}"
+    repository: "{{ item.name }}"
+    timeout: "{{ mirror_content_view_sync_timeout }}"
+  loop: "{{ _mirror_content_view_plan.repositories }}"
+  loop_control:
+    label: "{{ item.product }}/{{ item.name }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: The content view, holding exactly the source's repositories
+  theforeman.foreman.content_view:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    name: "{{ mirror_content_view_source.content_view.name }}"
+    label: "{{ mirror_content_view_source.content_view.label }}"
+    repositories: "{{ _mirror_content_view_plan.content_view_repositories }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Ask whether Library differs from the view's last version
+  theforeman.foreman.content_view_info:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    name: "{{ mirror_content_view_source.content_view.name }}"
+  delegate_to: localhost
+  run_once: true
+  register: _mirror_content_view_state
+
+- name: Refuse a server that does not say whether the view needs publishing
+  ansible.builtin.assert:
+    that:
+      - _mirror_content_view_state.content_view.needs_publish is defined
+    fail_msg: The target Katello does not report needs_publish for content views; the role cannot publish idempotently.
+    quiet: true
+  when: not ansible_check_mode
+  run_once: true
+
+- name: Publish a new version unless Katello says Library equals the last one
+  theforeman.foreman.content_view_version:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    content_view: "{{ mirror_content_view_source.content_view.name }}"
+    description: >-
+      Mirror of {{ mirror_content_view_source.organization.name }}/{{ mirror_content_view_source.content_view.name }}
+      {{ mirror_content_view_source.content_view.version }} in {{ mirror_content_view_source.lifecycle_environment.name }}
+  # needs_publish is true for a view never published, null when Katello cannot tell: both publish.
+  when: _mirror_content_view_state.content_view.needs_publish | default(true) is not false
+  delegate_to: localhost
+  run_once: true
+
+- name: Promote the version Library serves to the environment
+  theforeman.foreman.content_view_version:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    content_view: "{{ mirror_content_view_source.content_view.name }}"
+    current_lifecycle_environment: Library
+    lifecycle_environments:
+      - Library
+      - "{{ mirror_content_view_source.lifecycle_environment.name }}"
+  when: not _mirror_content_view_in_library
+  delegate_to: localhost
+  run_once: true
+
+- name: Host collections the activation keys add hosts to
+  theforeman.foreman.host_collection:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    name: "{{ item }}"
+  loop: "{{ _mirror_content_view_plan.host_collections }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Activation keys, with the source's repository overrides
+  theforeman.foreman.activation_key:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    name: "{{ item.name }}"
+    description: "{{ item.description | default(omit, true) }}"
+    content_view_environments: "{{ item.content_view_environments }}"
+    host_collections: "{{ item.host_collections }}"
+    unlimited_hosts: "{{ item.unlimited_hosts }}"
+    max_hosts: "{{ item.max_hosts if item.max_hosts is not none else omit }}"
+    release_version: "{{ item.release_version | default(omit, true) }}"
+    service_level: "{{ item.service_level | default(omit, true) }}"
+    content_overrides: "{{ item.content_overrides }}"
+  loop: "{{ _mirror_content_view_plan.activation_keys }}"
+  loop_control:
+    label: "{{ item.name }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Read the copy as its hosts receive it
+  aursu.katello.published_content_view_info:  # noqa: args[module]
+    organization: "{{ mirror_content_view_organization }}"
+    content_view: "{{ mirror_content_view_source.content_view.name }}"
+    lifecycle_environment: "{{ mirror_content_view_source.lifecycle_environment.name }}"
+  when: not ansible_check_mode
+  delegate_to: localhost
+  run_once: true
+  register: _mirror_content_view_copy
+
+- name: Compare RPM counts with the source
+  ansible.builtin.assert:
+    that:
+      - _mirror_content_view_mismatches | length == 0
+    success_msg: >-
+      {{ mirror_content_view_source.content_view.name }} in {{ mirror_content_view_source.lifecycle_environment.name }}:
+      copy version {{ _mirror_content_view_copy.content_view.version }} holds as many RPMs as source version
+      {{ mirror_content_view_source.content_view.version }} in every publication-fed repository
+    fail_msg: "RPM counts differ from the source: {{ _mirror_content_view_mismatches | join('; ') }}"
+  vars:
+    _mirror_content_view_mismatches: >-
+      {{ mirror_content_view_source | aursu.katello.rpm_count_mismatches(_mirror_content_view_copy) }}
+  when: not ansible_check_mode
+  run_once: true
