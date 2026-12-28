@@ -70,9 +70,11 @@ options:
     description: Description of the new version. Default names the builds.
     type: str
   timeout:
-    description: Seconds to wait for the incremental update task.
+    description:
+      - Seconds to wait for the incremental update task.
+      - The first incremental update after a publish copies every repository of the view.
     type: int
-    default: 3600
+    default: 7200
 author:
   - Alexander Ursu (@aursu)
 '''
@@ -130,7 +132,7 @@ class ContentViewPackages:
         repository=dict(type='str', required=True),
         builds=dict(type='list', elements='str', required=True),
         description=dict(type='str'),
-        timeout=dict(type='int', default=3600),
+        timeout=dict(type='int', default=7200),
     )
 
     def __init__(self, module):

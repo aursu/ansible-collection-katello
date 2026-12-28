@@ -27,7 +27,7 @@ Both steps are API calls. They run once, on the controller
 | `ship_builds_nvrs` | required | Source NVRs, e.g. `httpd-2.4.71-8.el9` for `httpd-2.4.71-8.el9.src.rpm` |
 | `ship_builds_description` | `""` | Description of the new version; empty names the builds |
 | `ship_builds_sync_timeout` | `3600` | Seconds to wait for the sync |
-| `ship_builds_update_timeout` | `3600` | Seconds to wait for the incremental update |
+| `ship_builds_update_timeout` | `7200` | Seconds to wait for the incremental update |
 
 ## Connection
 
