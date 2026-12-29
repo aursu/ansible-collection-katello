@@ -6,6 +6,16 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-28
+
+### Changed
+
+- Default wait for the incremental update raised from 3600 to 7200 seconds
+  (`content_view_packages` option `timeout`, role variable
+  `ship_builds_update_timeout`). The first incremental update after a publish
+  copies every repository of the view; on a view with EPEL it ran 100 minutes,
+  and the wait gave up while the task went on to succeed.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

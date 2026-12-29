@@ -4,6 +4,7 @@
 
 # Description of the new version; empty means one naming the builds.
 ship_builds_description: ""
-# Seconds to wait for the sync and for the incremental update.
+# Seconds to wait for the sync and for the incremental update. The first incremental update
+# after a publish copies every repository of the view, which takes far longer than a publish.
 ship_builds_sync_timeout: 3600
-ship_builds_update_timeout: 3600
+ship_builds_update_timeout: 7200

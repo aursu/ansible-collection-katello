@@ -15,6 +15,8 @@ env:
   ANSIBLE_LINT: ansible-lint==26.11.1
   PYTEST: pytest==9.2.0
   COLLECTION: ansible_collections/aursu/katello
+  # The lowest version galaxy.yml accepts for the dependency.
+  FOREMAN_COLLECTION: https://github.com/theforeman/foreman-ansible-modules/releases/download/v6.0.0/theforeman-foreman-6.0.0.tar.gz
 
 jobs:
   unit:
@@ -66,11 +68,15 @@ jobs:
           python-version: '3.12'
       - name: Install ansible-lint
         run: pip install --disable-pip-version-check "$ANSIBLE_CORE" "$ANSIBLE_LINT"
+      # The dependency comes from its GitHub release, not from Galaxy, and
+      # ansible-lint runs --offline: a Galaxy outage must not fail the lint.
+      - name: Install theforeman.foreman from its GitHub release
+        run: ansible-galaxy collection install -p "$GITHUB_WORKSPACE" "$FOREMAN_COLLECTION"
       - name: Lint (profile production)
         working-directory: ${{ env.COLLECTION }}
         env:
           ANSIBLE_COLLECTIONS_PATH: ${{ github.workspace }}
-        run: ansible-lint
+        run: ansible-lint --offline
 
   docs:
     name: module and role documentation

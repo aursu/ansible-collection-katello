@@ -15,3 +15,5 @@ landed. Not part of the published collection (`build_ignore`).
 | [07](07-unit-tests-and-ci.md) | 1.0.0 | Unit tests on an in-memory Katello, and the test workflow |
 | [08](08-release-workflow.md) | 1.0.0 | Release by tag: pre-flight, tests, Galaxy, GitHub release |
 | [09](09-mirror-content-view.md) | 1.1.0 | `mirror_content_view`: copy a published view into another Katello |
+| [10](10-update-timeout.md) | 1.1.1 | Default wait for the incremental update: 3600 → 7200 s |
+| [11](11-ci-without-galaxy.md) | 1.1.1 | CI lint without Galaxy: the dependency from its GitHub release |

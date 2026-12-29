@@ -46,5 +46,5 @@ argument_specs:
         description: Seconds to wait for the sync task.
       ship_builds_update_timeout:
         type: int
-        default: 3600
+        default: 7200
         description: Seconds to wait for the incremental update task.
